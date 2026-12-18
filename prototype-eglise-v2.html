@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototype église v2</title>
+<style>
+:root{--bg:#f3f5f8;--surf:#fff;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--acc:#0f766e;--acc2:#0b5f58;--nav:#0f2a43;--warn:#92400e;--ok:#166534;--bad:#b42318}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 Inter,"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+header{position:sticky;top:0;z-index:5;background:var(--nav);color:#fff;padding:10px clamp(14px,3vw,28px);display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;box-shadow:0 4px 14px rgba(15,23,42,.18);transition:background .2s}
+header.off{background:#6f2418}
+.brand{display:flex;align-items:center;gap:11px;margin-right:auto}
+.brand b{display:block;font-size:15px;line-height:1.2}.brand small{display:block;opacity:.7;font-size:12px}
+#who{display:grid;text-align:right;line-height:1.3}#who b{font-size:14px}#who small{opacity:.75;font-size:12px}#who:empty{display:none}
+.sw{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+#net{appearance:none;-webkit-appearance:none;width:36px;height:20px;border-radius:99px;background:#64748b;position:relative;cursor:pointer;border:0;padding:0;min-width:36px;transition:background .2s}
+#net::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
+#net:checked{background:#22a699}#net:checked::after{transform:translateX(16px)}
+select,input{font:inherit;padding:8px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:var(--ink);min-width:0}
+input:focus,select:focus{border-color:var(--acc)}
+:focus-visible{outline:3px solid rgba(15,118,110,.35);outline-offset:1px}
+header :focus-visible{outline-color:#fcd34d}
+button{font:inherit;font-weight:600;padding:8px 16px;border:0;border-radius:8px;background:var(--acc);color:#fff;cursor:pointer;transition:background .15s}
+button:hover{background:var(--acc2)}
+button.g{background:#fff;color:var(--ink);border:1px solid #cbd5e1}button.g:hover{background:#f1f5f9}
+button.d{background:#fff;color:var(--bad);border:1px solid #f3c1bb}button.d:hover{background:#fef2f1}
+td button{padding:4px 11px;font-size:13px}
+header button.g{background:transparent;color:#fff;border-color:rgba(255,255,255,.28)}header button.g:hover{background:rgba(255,255,255,.1)}
+#msg{position:sticky;top:var(--h,64px);z-index:4;box-shadow:0 4px 12px rgba(15,23,42,.12);width:calc(100% - 2*clamp(14px,3vw,28px));max-width:1040px;margin:14px auto -6px;padding:11px 16px;background:#fef2f1;color:#912018;border:1px solid #f3c1bb;border-radius:10px;font-size:14px}
+#msg:empty{display:none}
+#msg.ok{background:#dcfce7;color:#14532d;border-color:#bbf7d0}
+main{max-width:1040px;margin:0 auto;padding:22px clamp(14px,3vw,28px) 48px;display:grid;gap:16px}
+main>.card:only-child{max-width:460px;width:100%;margin:6vh auto 0}
+nav{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{background:none;color:var(--mut);border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 16px;margin-bottom:-1px;white-space:nowrap}
+nav button:hover{background:none;color:var(--ink)}
+nav button:not(.g){color:var(--acc);border-bottom-color:var(--acc)}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:grid;gap:12px;box-shadow:0 1px 2px rgba(15,23,42,.04);overflow-x:auto}
+h2{font-size:16px;font-weight:650;margin:0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:12.5px;font-weight:600;color:var(--mut);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);background:#f8fafc;white-space:nowrap}
+td{padding:10px;border-bottom:1px solid #eef2f6;vertical-align:middle;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}tbody tr:hover td{background:#fafcfd}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.row label{display:grid;gap:5px;font-size:12.5px;font-weight:600;color:#475569}
+.row label.chk{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:500;color:var(--ink);background:#f1f5f9;padding:6px 11px;border-radius:8px}
+.mut{color:var(--mut);font-size:13px;margin:0}
+.err{color:var(--bad);font-size:14px}.err:empty{display:none}
+.b{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600}
+.b::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.p{background:#fef3c7;color:var(--warn)}.s{background:#dcfce7;color:var(--ok)}
+.code{font:600 14px Consolas,"SF Mono",monospace;background:#f1f5f9;border:1px solid var(--line);padding:2px 8px;border-radius:6px;letter-spacing:.12em}
+#cd,#n1,#n2{font-size:20px;letter-spacing:.4em;text-align:center;width:10.5ch;padding-left:.8em}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.kpi{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#f8fafc}.kpi small{display:block;color:var(--mut);font-size:12.5px}.kpi b{font-size:22px;font-variant-numeric:tabular-nums}
+@media(max-width:640px){#who{text-align:left}.brand{width:100%}}
+</style></head><body>
+<header id="hd"><div class="brand"><svg width="30" height="30" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#0f766e"/><path d="M14 6v16M8.5 11h11" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg><div><b>Plateforme église</b><small>Prototype</small></div></div>
+<div id="who"></div>
+<label class="sw"><input type="checkbox" id="net" checked><span id="nl">En ligne</span></label>
+<button class="g" id="out" data-a="out" hidden>Se déconnecter</button><button class="g" data-a="rst">Réinitialiser</button></header>
+<div id="msg" role="alert"></div>
+<main id="app"></main>
+<script>
+const $=s=>document.querySelector(s),fmt=n=>new Intl.NumberFormat('fr-FR').format(n),uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ld=(k,d)=>JSON.parse(localStorage.getItem(k)||'null')||d,sv=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const dt=t=>new Date(t).toLocaleDateString('fr-FR'),today=()=>new Date().toISOString().slice(0,10);
+const NIV={nat:'Surintendance',bureau:'Bureau national',region:'Région',district:'District',eglise:'Église (pasteur)',comite:'Comité exécutif'};
+const seed=()=>({
+q:[['q1','Surintendant Général','nat'],['q2','Superviseur Régional','region'],['q3','Superviseur de District','district'],['q4','Pasteur Principal','eglise'],
+['q5','Pasteur Assistant','comite'],['q6','Ancien Principal','comite'],['q7','Ancien','comite'],['q8','Diacre','comite'],['q9','Diaconesse','comite'],
+['q10','Trésorier','comite','rec'],['q11','Comptable','comite','rec'],['q12','Secrétaire','comite','eff'],['q13','Administrateur','comite']].map(([id,nom,niv,fn])=>({id,nom,niv,fn:fn||''})),
+reg:[],dis:[],eg:[],ct:[],eff:[],rec:[],
+us:[{id:'u0',code:'11111',qids:['q1'],etat:'nouveau',sc:{}}]});
+let db=ld('db2',null)||seed(),me=sessionStorage.getItem('me'),tab=0,W=null,EDQ=null,EDC=null,CF=null,RST=0;
+const F={a:{reg:'',dis:''},c:{reg:'',dis:''}};
+const save=()=>sv('db2',db),U=id=>db.us.find(u=>u.id==id),Q=id=>db.q.find(q=>q.id==id);
+const qn=u=>u.qids.map(i=>Q(i)?Q(i).nom:'?').join(', '),lv=u=>(Q(u.qids[0])||{}).niv;
+const fns=u=>u.qids.map(i=>(Q(i)||{}).fn);
+(()=>{if(!db.ct.some(c=>c.fixed))db.ct.unshift({id:'dime',nom:'Dîme',niv:'nat',fixed:1,pct:{E:8000,D:1000,R:500,N:500}},{id:'offrande',nom:'Offrande',niv:'nat',fixed:1,pct:{E:9500,D:500,R:0,N:0}});
+db.ct.forEach(c=>{if(!c.niv){c.niv='district';c.pct={E:10000,D:0,R:0,N:0};c.reg=(db.dis.find(d=>d.id==c.dis)||{}).reg}});
+['Vice-Surintendant','Secrétaire National','Trésorier National'].forEach(n=>{if(!db.q.some(q=>q.nom==n))db.q.push({id:uid(),nom:n,niv:'bureau',fn:''})});save()})();
+const nm=(c)=>{const x=[...db.reg,...db.dis,...db.eg].find(y=>y.id==c);return c=='N'?'National':x?x.nom:'?'};
+const tn=t=>{const c=db.ct.find(x=>x.id==t);return c?ctl(c):'?'};
+const msg=(t,k)=>{const m=$('#msg');m.textContent=t;m.className=k||'';document.documentElement.style.setProperty('--h',$('#hd').offsetHeight+'px')};
+const online=()=>$('#net').checked,need=()=>online()||(msg('Hors ligne : cette action nécessite une connexion.'),false);
+const newCode=()=>{let c;do c=String(Math.floor(Math.random()*1e5)).padStart(5,'0');while(db.us.some(u=>u.code==c));return c};
+const tbl=(h,r)=>'<table><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+(r.length?r.map(x=>'<tr>'+x.map(y=>'<td>'+y+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+h.length+'" class="mut">Rien pour le moment.</td></tr>')+'</table>';
+const sel=(id,o,v,ph)=>`<select id="${id}"><option value="">${ph}</option>${o.map(([k,l])=>`<option value="${k}"${k==v?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+const badge=s=>s=='s'?'<span class="b s">Envoyé</span>':'<span class="b p">En attente</span>';
+const sol=c=>db.rec.filter(r=>r.st=='s').flatMap(r=>r.l).filter(x=>x.c==c).reduce((a,x)=>a+x.m,0);
+// Répartition automatique selon les pourcentages de la contribution ; le reliquat d'arrondi reste à l'église
+const ventil=(m,t,e)=>{const p=db.ct.find(x=>x.id==t).pct,d=db.dis.find(x=>x.id==e.dis),D=Math.floor(m*p.D/1e4),R=Math.floor(m*p.R/1e4),N=Math.floor(m*p.N/1e4);
+return[[e.id,m-D-R-N],[d.id,D],[d.reg,R],['N',N]].filter(x=>x[1]>0).map(([c,v])=>({c,m:v}))};
+const egsOf=u=>{const n=lv(u);return n=='nat'||n=='bureau'?db.eg:n=='region'?db.eg.filter(e=>db.dis.find(d=>d.id==e.dis).reg==u.reg):n=='district'?db.eg.filter(e=>e.dis==u.dis):db.eg.filter(e=>e.id==u.eg)};
+
+// ---------- Connexion et configuration du compte ----------
+const loginV=()=>`<div class="card"><h2>Connexion</h2><p class="mut">Saisissez le code à 5 chiffres qui vous a été communiqué.</p><div class="row"><label>Code à 5 chiffres<input id="cd" maxlength="5" inputmode="numeric" autocomplete="off"></label><button data-a="login">Se connecter</button></div><div class="err" id="er"></div>
+<p class="mut">Premier compte du prototype : code 11111 (Surintendant Général). Les codes des comptes créés s'affichent chez leur créateur, onglet Comptes.</p></div>`;
+const A={};
+A.login=()=>{const u=db.us.find(x=>x.code==$('#cd').value.trim());if(!u){$('#er').textContent='Code inconnu. Vérifiez les 5 chiffres.';return}
+me=u.id;sessionStorage.setItem('me',me);W={step:u.etat=='nouveau'?1:0,d:{nom:u.nom||''}};tab=0;render()};
+A.out=()=>{me=null;sessionStorage.removeItem('me');W=null;render()};A.cancel=A.out;
+A.rst=()=>{const b=$('[data-a=rst]');if(!RST){RST=1;b.textContent='Confirmer la réinitialisation';setTimeout(()=>{RST=0;b.textContent='Réinitialiser'},4000);return}RST=0;b.textContent='Réinitialiser';localStorage.removeItem('db2');db=seed();A.out()};
+A.tab=d=>{tab=+d.i;EDQ=null;EDC=null;CF=null;render()};
+function setupV(u){const d=W.d;
+if(W.step==1)return`<div class="card"><h2>Bienvenue${u.nom?' '+esc(u.nom):''}, choisissez votre nouveau code</h2><div class="row"><label>Nouveau code (5 chiffres)<input id="n1" maxlength="5" inputmode="numeric"></label><label>Confirmer<input id="n2" maxlength="5" inputmode="numeric"></label><button data-a="s1">Enregistrer</button></div><div class="err" id="er"></div></div>`;
+if(W.step==2)return`<div class="card"><h2>Modifier mon nom</h2><div class="row"><label>Nom complet<input id="f_nom" value="${esc(d.nom)}"></label><button data-a="s2">Continuer</button></div><div class="err" id="er"></div></div>`;
+return`<div class="card"><h2>Récapitulatif</h2>${tbl(['Information','Valeur'],[['Région',u.reg?esc(nm(u.reg)):'—'],['District',u.dis?esc(nm(u.dis)):'—'],['Église',u.eg?esc(nm(u.eg)):'—'],['Nom complet',esc(d.nom)],['Qualité',esc(qn(u))]])}
+<div class="row"><button class="g" data-a="cancel">Annuler</button><button class="g" data-a="mod">Modifier</button><button data-a="ok">Valider</button></div></div>`}
+A.s1=()=>{const a=$('#n1').value,b=$('#n2').value,u=U(me),e=m=>$('#er').textContent=m;
+if(!/^\d{5}$/.test(a))return e('Le code doit contenir exactement 5 chiffres.');if(a!=b)return e('Les deux codes ne correspondent pas.');
+if(a==u.code||db.us.some(x=>x.code==a))return e('Ce code est déjà utilisé. Choisissez-en un autre.');
+u.code=a;if(lv(u)=='comite'){u.etat='actif';W=null}else W.step=3;save();render()};
+A.s2=()=>{const n=$('#f_nom').value.trim();if(!n)return $('#er').textContent='Le nom ne peut pas être vide.';W.d.nom=n;W.step=3;render()};
+A.mod=()=>{W.step=2;render()};
+A.ok=()=>{const u=U(me);u.nom=W.d.nom;u.etat='actif';save();W=null;render()};
+
+// ---------- Vues ----------
+const used=id=>db.us.some(u=>u.qids.includes(id)),FO=[['','Aucun'],['eff','Saisit les effectifs'],['rec','Saisit les recettes']];
+const vQual=()=>{const q=EDQ&&Q(EDQ),u=q&&used(q.id),opt=(o,v)=>o.map(([k,l])=>`<option value="${k}"${k==v?' selected':''}>${l}</option>`).join('');
+const ed=q?`<div class="card"><h2>Modifier la qualité</h2><div class="row"><label>Nom<input id="qe_n" value="${esc(q.nom)}"></label>
+<label>Niveau<select id="qe_v"${u?' disabled':''}>${opt(Object.entries(NIV),q.niv)}</select></label><label>Droit de saisie<select id="qe_f">${opt(FO,q.fn)}</select></label>
+<button data-a="qsave">Enregistrer</button><button class="g" data-a="qcancel">Annuler</button></div>${u?'<p class="mut">Le niveau ne peut plus changer : cette qualité est déjà attribuée à des comptes.</p>':''}</div>`:'';
+return ed+`<div class="card"><h2>Qualités</h2><div class="row"><label>Nom<input id="qn"></label><label>Niveau<select id="qv">${opt(Object.entries(NIV),'comite')}</select></label>
+<label>Droit de saisie<select id="qf">${opt(FO,'')}</select></label><button data-a="qadd">Créer la qualité</button></div>
+${tbl(['Qualité','Niveau','Droit','Actions'],db.q.map(x=>[esc(x.nom),NIV[x.niv],x.fn=='eff'?'Effectifs':x.fn=='rec'?'Recettes':'—',
+CF==x.id?`Supprimer cette qualité ? <button class="d" data-a="qdelok" data-id="${x.id}">Confirmer</button> <button class="g" data-a="qcancel">Annuler</button>`
+:`<button class="g" data-a="qed" data-id="${x.id}">Modifier</button> <button class="d" data-a="qdel" data-id="${x.id}">Supprimer</button>`]))}</div>`};
+const dup=(n,id)=>db.q.some(x=>x.id!=id&&x.nom.toLowerCase()==n.toLowerCase());
+A.qadd=()=>{const n=$('#qn').value.trim();if(!n)return msg('Saisissez un nom de qualité.');if(dup(n))return msg('Cette qualité existe déjà.');db.q.push({id:uid(),nom:n,niv:$('#qv').value,fn:$('#qf').value});save();render()};
+A.qed=d=>{EDQ=d.id;CF=null;render()};A.qcancel=()=>{EDQ=null;CF=null;render()};
+A.qsave=()=>{const q=Q(EDQ),n=$('#qe_n').value.trim();if(!n)return msg('Le nom ne peut pas être vide.');if(dup(n,q.id))return msg('Une autre qualité porte déjà ce nom.');
+q.nom=n;q.fn=$('#qe_f').value;if(!used(q.id))q.niv=$('#qe_v').value;EDQ=null;save();render()};
+A.qdel=d=>{if(used(d.id))return msg('Suppression impossible : cette qualité est attribuée à des comptes. Retirez-la d\'abord.');CF=d.id;EDQ=null;render()};
+A.qdelok=d=>{db.q=db.q.filter(q=>q.id!=d.id);CF=null;save();render()};
+
+const EK={reg:{l:'Région',p:'Régions',niv:'region'},dis:{l:'District',p:'Districts',niv:'district'},eg:{l:'Église',p:'Églises',niv:'eglise'}};
+const kindOf=u=>({nat:'reg',region:'dis',district:'eg'})[lv(u)];
+const inScope=(k,u)=>k=='reg'?db.reg:k=='dis'?db.dis.filter(d=>d.reg==u.reg):db.eg.filter(e=>e.dis==u.dis);
+const kids=(k,id)=>k=='reg'?db.dis.filter(d=>d.reg==id).length:k=='dis'?db.eg.filter(e=>e.dis==id).length:0;
+const accs=(k,id)=>db.us.filter(x=>x[k]==id&&lv(x)==EK[k].niv);
+const where=x=>[x.reg&&nm(x.reg),x.dis&&nm(x.dis),x.eg&&nm(x.eg)].filter(Boolean).join(' / ')||'—';
+const vEnt=u=>{const k=kindOf(u),e=EK[k];
+return`<div class="card"><h2>${e.p}</h2><div class="row"><label>Nom<input id="en"></label><button data-a="addEnt">Créer</button></div>
+${tbl(['Nom',k=='eg'?'Comité':'Éléments rattachés','Comptes','Solde de la caisse','Action'],inScope(k,u).map(x=>[esc(x.nom),k=='eg'?db.us.filter(y=>y.eg==x.id&&lv(y)=='comite').length+' membre(s)':kids(k,x.id)+(k=='reg'?' district(s)':' église(s)'),
+accs(k,x.id).map(y=>esc(y.nom)).join(', ')||'—',fmt(sol(x.id)),
+CF==x.id?`Supprimer ? <button class="d" data-a="entok" data-id="${x.id}">Confirmer</button> <button class="g" data-a="qcancel">Annuler</button>`:`<button class="d" data-a="entdel" data-id="${x.id}">Supprimer</button>`]))}</div>`};
+A.addEnt=()=>{const u=U(me),k=kindOf(u),n=$('#en').value.trim();if(!n)return msg('Saisissez un nom.');if(inScope(k,u).some(x=>x.nom.toLowerCase()==n.toLowerCase()))return msg('Ce nom existe déjà.');if(!need())return;
+db[k].push(k=='reg'?{id:uid(),nom:n}:k=='dis'?{id:uid(),nom:n,reg:u.reg}:{id:uid(),nom:n,dis:u.dis});save();render()};
+A.entdel=d=>{const k=kindOf(U(me));if(accs(k,d.id).length||kids(k,d.id)||(k=='eg'&&(db.us.some(x=>x.eg==d.id)||db.eff.some(x=>x.eg==d.id)||db.rec.some(x=>x.eg==d.id))))return msg('Suppression impossible : des comptes, des éléments rattachés ou des données en dépendent. Supprimez-les d\'abord.');CF=d.id;render()};
+A.entok=d=>{if(!need())return;const k=kindOf(U(me));db[k]=db[k].filter(x=>x.id!=d.id);CF=null;save();render()};
+
+const vCpt=u=>{const k=kindOf(u),e=EK[k],qs=db.q.filter(q=>q.niv==e.niv||(lv(u)=='nat'&&q.niv=='bureau')),l=inScope(k,u);
+return`<div class="card"><h2>Créer un compte</h2><div class="row"><label>Nom complet<input id="cnm"></label><label>Qualité${sel('cq',qs.map(q=>[q.id,q.nom]),'','Choisir')}</label><label>${e.l}${lv(u)=='nat'?' (sauf bureau national)':''}${sel('ce',l.map(x=>[x.id,x.nom]),l.length==1?l[0].id:'','Choisir')}</label><button data-a="addCpt">Générer le code</button></div>
+${l.length||lv(u)=='nat'?'':`<p class="err">Aucune ${e.l.toLowerCase()} pour le moment : créez-en d'abord dans l'onglet ${e.p}.</p>`}
+<p class="mut">Le code à 5 chiffres est généré automatiquement. À la connexion, la personne voit son nom, sa qualité et son rattachement, puis modifie son code.</p>
+${tbl(['Qualité','Nom','Rattachement','État','Code'],db.us.filter(x=>x.cree==u.id).map(x=>[esc(qn(x)),esc(x.nom),esc(where(x)),x.etat=='actif'?'Actif':'Jamais connecté',x.etat=='actif'?'•••••':`<span class="code">${x.code}</span>`]))}</div>`};
+A.addCpt=()=>{const u=U(me),k=kindOf(u),n=$('#cnm').value.trim(),q=$('#cq').value,id=$('#ce').value,bq=q&&Q(q).niv=='bureau';
+if(!n)return msg('Saisissez le nom complet.');if(!q)return msg('Choisissez une qualité.');if(!id&&!bq)return msg('Choisissez le rattachement.');if(!need())return;
+const o={id:uid(),code:newCode(),qids:[q],nom:n,etat:'nouveau',cree:u.id},x=bq?null:db[k].find(y=>y.id==id);
+if(!bq){if(k=='reg')o.reg=id;else if(k=='dis'){o.dis=id;o.reg=x.reg}else{o.eg=id;o.dis=x.dis;o.reg=db.dis.find(d=>d.id==x.dis).reg}}
+db.us.push(o);save();render()};
+
+const regOf=e=>db.dis.find(d=>d.id==e.dis).reg;
+const ctl=c=>c.nom+(c.fixed?'':c.niv=='nat'?' (Nationale)':c.niv=='region'?' (Régionale)':' (District)');
+const ctFor=e=>db.ct.filter(c=>c.niv=='nat'||(c.niv=='region'&&c.reg==regOf(e))||(c.niv=='district'&&c.dis==e.dis));
+const FL={E:'Église locale',D:'District',R:'Région',N:'Bureau national'};
+const FLD=l=>({nat:['E','D','R','N'],region:['E','D','R'],district:['E','D']})[l]||[];
+const pc=b=>(b/100).toLocaleString('fr-FR')+' %';
+const ctVis=u=>{const l=lv(u);return l=='region'?db.ct.filter(c=>c.niv=='nat'||c.reg==u.reg):l=='district'?db.ct.filter(c=>c.niv=='nat'||(c.niv=='region'&&c.reg==u.reg)||(c.niv=='district'&&c.dis==u.dis)):db.ct};
+const ctMine=(c,u)=>{const l=lv(u);return c.niv==l&&(l=='nat'||(l=='region'&&c.reg==u.reg)||(l=='district'&&c.dis==u.dis))};
+const pf=(pr,fl,v)=>fl.map(f=>`<label>${FL[f]} (%)<input id="${pr}_${f}" type="number" min="0" max="100" step="0.01" value="${v?v[f]/100:0}"></label>`).join('');
+const ptot=pr=>{const el=$('#t'+pr);if(!el)return;const t=[...document.querySelectorAll(`[id^="${pr}_"]`)].reduce((a,i)=>a+(parseFloat(i.value)||0),0);el.textContent='Total : '+Math.round(t*100)/100+' %';el.style.color=Math.abs(t-100)<.005?'var(--ok)':'var(--bad)'};
+const rdp=(pr,fl)=>{const o={E:0,D:0,R:0,N:0};let t=0;for(const f of fl){const v=Math.round((parseFloat($('#'+pr+'_'+f).value)||0)*100);if(v<0)return null;o[f]=v;t+=v}return t==10000?o:null};
+const fxEnts=u=>{const l=lv(u);return l=='nat'||l=='bureau'?db.reg:l=='region'?db.dis.filter(d=>d.reg==u.reg):db.eg.filter(e=>e.dis==u.dis)};
+const fxTodo=u=>{const key=lv(u)=='region'?u.reg:u.dis;return db.ct.some(c=>c.mode=='fixe'&&(c.al[key]||0)>0&&fxEnts(u).reduce((a,x)=>a+(c.al[x.id]||0),0)!=c.al[key])};
+const fxNew=()=>`<div class="card"><h2>Créer une contribution à montant total</h2>${db.reg.length?`<div class="row"><label>Nom<input id="fxn"></label><label>Montant total<input id="tt_new" type="number" min="1" step="1"></label></div>
+<div class="row">${db.reg.map(r=>`<label>${esc(r.nom)}<input id="a_new_${r.id}" type="number" min="0" step="1" value="0"></label>`).join('')}</div>
+<div class="row"><span id="ta_new" class="mut"></span><button data-a="fxadd">Créer avec montant total</button></div><p class="mut">Répartition fixe par Région. Elle apparaît sur tous les postes avec la mention (Nationale) et les montants collectés vont au Bureau national.</p>`:'<p class="mut">Créez d\'abord des Régions.</p>'}</div>`;
+const fxCard=(c,u)=>{const l=lv(u),ed=l!='bureau',nat=l=='nat'||l=='bureau',ents=fxEnts(u),k=nat?'reg':l=='region'?'dis':'eg',target=nat?c.total:c.al[l=='region'?u.reg:u.dis]||0,
+chs=x=>k=='reg'?db.eg.filter(e=>regOf(e)==x.id):k=='dis'?db.eg.filter(e=>e.dis==x.id):[x],
+cl=x=>db.rec.filter(r=>r.type==c.id&&r.st=='s'&&chs(x).some(e=>e.id==r.eg)).reduce((a,r)=>a+r.brut,0),
+head=l=='nat'?`<label>Montant total<input id="tt_${c.id}" type="number" min="1" step="1" value="${c.total}"></label>`:`<p class="mut">${nat?'Montant total':'Montant attribué à '+(l=='region'?'votre région':'votre district')} : <b>${fmt(target)}</b></p>`;
+return`<div class="card"><h2>${esc(ctl(c))}</h2>${head}
+${tbl([EK[k].l,'Objectif','Collecté','Reste'],ents.map(x=>{const o=c.al[x.id]||0,v=cl(x);return[esc(x.nom),ed?`<input id="a_${c.id}_${x.id}" type="number" min="0" step="1" value="${o}">`:fmt(o),fmt(v),fmt(Math.max(0,o-v))]}))}
+${ed&&!ents.length?`<p class="err">Aucun${k=='eg'?'e':''} ${EK[k].l.toLowerCase()} pour le moment : créez-en d'abord pour pouvoir répartir ce montant.</p><div><button class="g" data-a="tab" data-i="0">Aller à l'onglet ${EK[k].p}</button></div>`:''}
+<div class="row">${ed&&ents.length?`<span id="ta_${c.id}" data-t="${target}" class="mut"></span><button data-a="fxsave" data-id="${c.id}">Enregistrer la répartition</button>`:''}${l=='nat'?(CF==c.id?`Supprimer ? <button class="d" data-a="ctok" data-id="${c.id}">Confirmer</button> <button class="g" data-a="ctcancel">Annuler</button>`:`<button class="d" data-a="ctdel" data-id="${c.id}">Supprimer</button>`):''}</div></div>`};
+const atot=id=>{const el=$('#ta_'+id);if(!el)return;const tt=$('#tt_'+id),t=tt?Math.round(+tt.value||0):+el.dataset.t||0,v=[...document.querySelectorAll(`[id^="a_${id}_"]`)].reduce((a,i)=>a+Math.round(+i.value||0),0);
+el.textContent='Réparti : '+fmt(v)+' sur '+fmt(t);el.style.color=v==t?'var(--ok)':'var(--bad)'};
+A.fxadd=()=>{const u=U(me),n=$('#fxn').value.trim(),t=Math.round(+$('#tt_new').value||0),al={};let v=0;
+for(const r of db.reg){const x=Math.round(+$('#a_new_'+r.id).value||0);if(x<0)return msg('Les montants doivent être positifs.');al[r.id]=x;v+=x}
+if(!n)return msg('Saisissez le nom de la contribution.');if(t<=0)return msg('Saisissez un montant total supérieur à zéro.');if(v!=t)return msg('La répartition par région doit totaliser exactement '+fmt(t)+' (actuellement '+fmt(v)+').');
+if(db.ct.some(c=>c.nom.toLowerCase()==n.toLowerCase()))return msg('Une contribution porte déjà ce nom.');if(!need())return;
+db.ct.push({id:uid(),nom:n,niv:'nat',mode:'fixe',total:t,al,pct:{E:0,D:0,R:0,N:10000},cree:u.id});save();render();msg('Contribution créée et répartie par Région.','ok')};
+A.fxsave=d=>{const u=U(me),l=lv(u),c=db.ct.find(x=>x.id==d.id),al={};let v=0;
+for(const x of fxEnts(u)){const y=Math.round(+$('#a_'+c.id+'_'+x.id).value||0);if(y<0)return msg('Les montants doivent être positifs.');al[x.id]=y;v+=y}
+const t=l=='nat'?Math.round(+$('#tt_'+c.id).value||0):c.al[l=='region'?u.reg:u.dis]||0;
+if(t<=0)return msg(l=='nat'?'Le montant total doit être supérieur à zéro.':'Aucun montant ne vous a été attribué pour cette contribution.');
+if(v!=t)return msg('La répartition doit totaliser exactement '+fmt(t)+' (actuellement '+fmt(v)+').');if(!need())return;
+if(l=='nat')c.total=t;Object.assign(c.al,al);save();render();msg('Répartition enregistrée.','ok')};
+const vCtr=u=>{const l=lv(u),fl=FLD(l),ed=EDC&&db.ct.find(c=>c.id==EDC),men={nat:'(Nationale)',region:'(Régionale)',district:'(District)'}[l];
+const sc=c=>c.niv=='nat'?'Toutes les églises':c.niv=='region'?'Région : '+nm(c.reg):'District : '+nm(c.dis);
+let f='';
+if(fl.length){if(ed)f+=`<div class="card"><h2>Modifier ${esc(ed.nom)}</h2><div class="row">${ed.fixed?'':`<label>Nom<input id="ctn2" value="${esc(ed.nom)}"></label>`}${pf('x',fl,ed.pct)}<span id="tx" class="mut"></span><button data-a="ctsave">Enregistrer</button><button class="g" data-a="ctcancel">Annuler</button></div><p class="mut">Le changement ne s'applique qu'aux recettes saisies ensuite.</p></div>`;
+f+=`<div class="card"><h2>Créer une contribution</h2><div class="row"><label>Nom<input id="ctn"></label>${pf('p',fl)}<span id="tp" class="mut"></span><button data-a="ctadd">Créer avec pourcentages</button></div><p class="mut">Elle apparaîtra sur les postes concernés avec la mention ${men}. Le total des pourcentages doit faire 100 %.</p></div>`}
+const fxs=ctVis(u).filter(c=>c.mode=='fixe').map(c=>fxCard(c,u)).join(''),top=lv(u)=='region'||lv(u)=='district';
+return (top?fxs:'')+f+(lv(u)=='nat'?fxNew():'')+`<div class="card"><h2>Contributions${fl.length?'':' (consultation)'}</h2>${tbl(['Contribution','Portée','Créée par','Église','District','Région','Bureau national','Action'],ctVis(u).filter(c=>c.mode!='fixe').map(c=>[esc(ctl(c)),esc(sc(c)),esc(c.fixed?'Système':(U(c.cree)||{}).nom||'—'),pc(c.pct.E),pc(c.pct.D),pc(c.pct.R),pc(c.pct.N),
+!ctMine(c,u)?'—':CF==c.id?`Supprimer ? <button class="d" data-a="ctok" data-id="${c.id}">Confirmer</button> <button class="g" data-a="ctcancel">Annuler</button>`:`<button class="g" data-a="cted" data-id="${c.id}">Modifier</button>${c.fixed?'':` <button class="d" data-a="ctdel" data-id="${c.id}">Supprimer</button>`}`]))}</div>`+(top?'':fxs)};
+A.ctadd=()=>{const u=U(me),l=lv(u),n=$('#ctn').value.trim(),p=rdp('p',FLD(l));if(!n)return msg('Saisissez le nom de la contribution.');if(!p)return msg('Les pourcentages doivent totaliser exactement 100 %.');
+if(ctVis(u).some(c=>c.nom.toLowerCase()==n.toLowerCase()))return msg('Une contribution porte déjà ce nom.');if(!need())return;
+db.ct.push({id:uid(),nom:n,niv:l,reg:l=='nat'?undefined:u.reg,dis:l=='district'?u.dis:undefined,pct:p,cree:u.id});save();render()};
+A.cted=d=>{EDC=d.id;CF=null;render()};A.ctcancel=()=>{EDC=null;CF=null;render()};
+A.ctsave=()=>{const u=U(me),c=db.ct.find(x=>x.id==EDC),p=rdp('x',FLD(lv(u))),n=c.fixed?c.nom:$('#ctn2').value.trim();if(!n)return msg('Le nom ne peut pas être vide.');if(!p)return msg('Les pourcentages doivent totaliser exactement 100 %.');if(!need())return;c.nom=n;c.pct=p;EDC=null;save();render()};
+A.ctdel=d=>{if(db.rec.some(r=>r.type==d.id))return msg('Suppression impossible : des recettes utilisent déjà cette contribution.');CF=d.id;EDC=null;render()};
+A.ctok=d=>{if(!need())return;db.ct=db.ct.filter(c=>c.id!=d.id);CF=null;save();render()};
+
+const egCard=e=>{const ps=db.us.filter(u=>u.eg==e.id&&lv(u)=='eglise'),cm=db.us.filter(u=>u.eg==e.id&&lv(u)=='comite'),
+ef=db.eff.filter(x=>x.eg==e.id&&x.st=='s').sort((a,b)=>a.date<b.date?1:-1)[0],rt={};db.rec.filter(x=>x.eg==e.id&&x.st=='s').forEach(x=>rt[x.type]=(rt[x.type]||0)+x.brut);
+return`<div class="card"><h2>${esc(e.nom)} <span class="mut">${esc(nm(e.dis))}</span></h2><p class="mut">Pasteur(s) : ${ps.map(p=>esc(p.nom||'à configurer')).join(', ')||'aucun'}<br>Comité : ${cm.map(p=>esc((p.nom||'à configurer')+' ('+qn(p)+')')).join(', ')||'vide'}</p>
+${tbl(['Dernier effectif','Hommes','Femmes','Enfants'],ef?[[dt(ef.date),ef.h,ef.f,ef.e]]:[])}${tbl(['Contribution','Total reçu'],Object.entries(rt).map(([k,v])=>[esc(tn(k)),fmt(v)]))}
+<p class="mut">Solde de la caisse de l'église : ${fmt(sol(e.id))}</p></div>`};
+const vAll=u=>{const l=egsOf(u);return l.length?l.map(egCard).join(''):'<div class="card">Aucune église pour le moment.</div>'};
+const filt=k=>{const f=F[k];return`<div class="row"><label>Région${sel('g_'+k+'_reg',db.reg.map(r=>[r.id,r.nom]),f.reg,'Toutes les régions')}</label><label>District${sel('g_'+k+'_dis',db.dis.filter(d=>!f.reg||d.reg==f.reg).map(d=>[d.id,d.nom]),f.dis,'Tous les districts')}</label></div>`};
+const vAllF=()=>{const f=F.a,l=db.eg.filter(e=>{const d=db.dis.find(x=>x.id==e.dis);return(!f.reg||d.reg==f.reg)&&(!f.dis||e.dis==f.dis)});
+return`<div class="card"><h2>Églises</h2>${filt('a')}<p class="mut">${l.length} église(s) affichée(s)</p></div>`+l.map(egCard).join('')};
+const vNat=()=>{const f=F.c,lab=c=>db.reg.some(r=>r.id==c.id)?'Région':c.id=='N'?'National':'District';
+const rows=f.dis?[db.dis.find(d=>d.id==f.dis)]:f.reg?[db.reg.find(r=>r.id==f.reg),...db.dis.filter(d=>d.reg==f.reg)]:[{id:'N',nom:'National'},...db.reg];
+return`<div class="card"><h2>Caisses</h2>${filt('c')}${tbl(['Caisse','Niveau','Solde'],rows.map(c=>[esc(c.nom),lab(c),fmt(sol(c.id))]))}</div>`};
+
+const vCom=u=>{const qs=db.q.filter(q=>q.niv=='comite');
+return`<div class="card"><h2>Ajouter un membre du comité exécutif</h2><div class="row"><label>Nom complet<input id="cn"></label><label>Genre<select id="cg"><option>Homme</option><option>Femme</option></select></label></div>
+<div class="row">${qs.map(q=>`<label class="chk"><input type="checkbox" class="cq" value="${q.id}"> ${esc(q.nom)}</label>`).join('')}</div>
+<div><button data-a="addCom">Créer (code généré)</button></div>
+${tbl(['Nom','Genre','Qualités','État','Code'],db.us.filter(x=>x.eg==u.eg&&lv(x)=='comite').map(x=>[esc(x.nom),x.genre,esc(qn(x)),x.etat=='actif'?'Actif':'Jamais connecté',x.etat=='actif'?'•••••':`<span class="code">${x.code}</span>`]))}</div>`};
+A.addCom=()=>{const u=U(me),n=$('#cn').value.trim(),q=[...document.querySelectorAll('.cq:checked')].map(x=>x.value);if(!n||!q.length)return msg('Saisissez le nom et cochez au moins une qualité.');if(!need())return;
+db.us.push({id:uid(),code:newCode(),qids:q,nom:n,genre:$('#cg').value,eg:u.eg,dis:u.dis,reg:u.reg,etat:'nouveau',cree:u.id});save();render()};
+
+const vEff=u=>`<div class="card"><h2>Effectif du jour</h2><div class="row"><label>Date<input id="xd" type="date" value="${today()}"></label><label>Hommes<input id="xh" type="number" min="0" value="0"></label><label>Femmes<input id="xf" type="number" min="0" value="0"></label><label>Enfants<input id="xe" type="number" min="0" value="0"></label><button data-a="addEff">Envoyer</button></div>
+<p class="mut">Seuls les effectifs sont saisis, jamais les noms. Hors ligne, la saisie reste en attente.</p>
+${tbl(['Date','Hommes','Femmes','Enfants','Statut'],db.eff.filter(x=>x.eg==u.eg).map(x=>[dt(x.date),x.h,x.f,x.e,badge(x.st)]))}</div>`;
+A.addEff=()=>{const u=U(me),v=['xh','xf','xe'].map(i=>Math.round(+$('#'+i).value));if(v.some(x=>!(x>=0)))return msg('Les effectifs doivent être des nombres positifs.');
+db.eff.unshift({id:uid(),eg:u.eg,date:$('#xd').value||today(),h:v[0],f:v[1],e:v[2],st:online()?'s':'p'});save();render()};
+
+const vRec=u=>{const e=db.eg.find(x=>x.id==u.eg),ts=ctFor(e).map(c=>[c.id,ctl(c)]);
+return`<div class="card"><h2>Saisir une recette</h2><div class="row"><label>Type<select id="ty">${ts.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('')}</select></label><label>Montant<input id="mt" type="number" min="1" step="1"></label><button data-a="addRec">Envoyer</button></div><div id="vt"></div></div>
+<div class="card"><h2>Mes envois</h2>${tbl(['Date','Type','Montant','Statut','Répartition'],db.rec.filter(x=>x.eg==u.eg).map(x=>[dt(x.date),esc(tn(x.type)),fmt(x.brut),badge(x.st),x.l.map(y=>esc(nm(y.c))+' '+fmt(y.m)).join(', ')]))}</div>`};
+const prev=()=>{const m=Math.round(+$('#mt').value),e=db.eg.find(x=>x.id==U(me).eg),c=db.ct.find(x=>x.id==$('#ty').value),
+nt=c&&c.mode=='fixe'?`<p class="mut">Objectif de votre église : ${fmt(c.al[e.id]||0)}. Déjà collecté : ${fmt(db.rec.filter(r=>r.type==c.id&&r.eg==e.id&&r.st=='s').reduce((a,r)=>a+r.brut,0))}. Tout est envoyé au Bureau national.</p>`:'';
+$('#vt').innerHTML=nt+(m>0?tbl(['Caisse','Montant'],ventil(m,$('#ty').value,e).map(x=>[esc(nm(x.c)),fmt(x.m)])):'')};
+A.addRec=()=>{const u=U(me),m=Math.round(+$('#mt').value),t=$('#ty').value,e=db.eg.find(x=>x.id==u.eg);if(!(m>0))return msg('Saisissez un montant supérieur à zéro.');
+db.rec.unshift({id:uid(),eg:e.id,type:t,brut:m,date:new Date().toISOString(),l:ventil(m,t,e),st:online()?'s':'p'});save();render()};
+
+const vEgl=u=>{const e=db.eg.find(x=>x.id==u.eg);if(!e)return'<div class="card">Aucune église rattachée.</div>';
+const rs=db.rec.filter(r=>r.eg==e.id),ok=rs.filter(r=>r.st=='s'),rg=regOf(e),sm=(l,c)=>l.reduce((a,r)=>a+r.l.filter(x=>x.c==c).reduce((b,x)=>b+x.m,0),0),
+ent=ok.reduce((a,r)=>a+r.brut,0),gar=sm(ok,e.id),ef=db.eff.filter(x=>x.eg==e.id),lf=ef.filter(x=>x.st=='s').sort((a,b)=>a.date<b.date?1:-1)[0],
+fx=db.ct.filter(c=>c.mode=='fixe'&&(c.al[e.id]||0)>0),kp=(l,v)=>`<div class="kpi"><small>${l}</small><b>${v}</b></div>`;
+return`<div class="card"><h2>${esc(e.nom)}</h2><p class="mut">${esc(nm(e.dis))}, ${esc(nm(rg))}. Consultation seule : rien ne se modifie ici. Les totaux ne comptent que les saisies synchronisées.</p>
+<div class="kpis">${kp('Entrées',fmt(ent))}${kp('Envoyé aux niveaux supérieurs',fmt(ent-gar))}${kp("Gardé par l'église",fmt(gar))}${kp('Dernier effectif (total)',lf?lf.h+lf.f+lf.e:'—')}</div></div>
+<div class="card"><h2>Recettes</h2>${tbl(['Date','Contribution','Entrée','Gardé','Envoyé au District','Envoyé à la Région','Envoyé au Bureau national','Statut'],rs.map(r=>[dt(r.date),esc(tn(r.type)),fmt(r.brut),fmt(sm([r],e.id)),fmt(sm([r],e.dis)),fmt(sm([r],rg)),fmt(sm([r],'N')),badge(r.st)]))}</div>
+${fx.length?`<div class="card"><h2>Contributions à montant total</h2>${tbl(['Contribution','Objectif','Collecté','Reste'],fx.map(c=>{const v=ok.filter(r=>r.type==c.id).reduce((a,r)=>a+r.brut,0),o=c.al[e.id];return[esc(ctl(c)),fmt(o),fmt(v),fmt(Math.max(0,o-v))]}))}</div>`:''}
+<div class="card"><h2>Effectifs</h2>${tbl(['Date','Hommes','Femmes','Enfants','Statut'],ef.map(x=>[dt(x.date),x.h,x.f,x.e,badge(x.st)]))}</div>
+<div class="card"><h2>Pasteurs et comité exécutif</h2>${tbl(['Nom','Qualités','Genre','État'],db.us.filter(x=>x.eg==e.id).map(x=>[esc(x.nom||'à configurer'),esc(qn(x)),x.genre||'—',x.etat=='actif'?'Actif':'Jamais connecté']))}</div>`};
+function tabsFor(u){const n=lv(u),f=fns(u),t=[];
+if(n=='nat')t.push(['Qualités',vQual],['Régions',vEnt],['Comptes',vCpt],['Contributions',vCtr],['Toutes les églises',vAllF],['Caisses',vNat]);
+if(n=='bureau')t.push(['Toutes les églises',vAllF],['Caisses',vNat],['Contributions',vCtr]);
+if(n=='region')t.push(['Districts',vEnt],['Comptes',vCpt],['Contributions'+(fxTodo(u)?' (à répartir)':''),vCtr]);
+if(n=='district')t.push(['Églises',vEnt],['Comptes',vCpt],['Contributions'+(fxTodo(u)?' (à répartir)':''),vCtr],['Détail des églises',vAll]);
+if(n=='eglise')t.push(['Comité exécutif',vCom],['Mon église',vEgl]);
+if(n=='comite'){if(f.includes('eff'))t.push(['Effectifs',vEff]);if(f.includes('rec'))t.push(['Recettes',vRec]);if(!t.length)t.push(['Mon église',vEgl])}
+return t}
+
+function render(){let u=me&&U(me);if(me&&!u){me=null;sessionStorage.removeItem('me')}
+$('#who').innerHTML=u?`<b>${esc(u.nom||'Nouveau compte')}</b><small>${esc(qn(u)+(where(u)!='—'?', '+where(u):''))}</small>`:'';$('#out').hidden=!u;let h='';
+if(!u)h=loginV();else if(u.etat=='nouveau'){if(!W)W={step:1,d:{nom:u.nom||''}};h=setupV(u)}
+else{const t=tabsFor(u);if(tab>=t.length)tab=0;h='<nav>'+t.map((x,i)=>`<button class="${i==tab?'':'g'}" data-a="tab" data-i="${i}">${x[0]}</button>`).join('')+'</nav>'+t[tab][1](u)}
+$('#app').innerHTML=h;if($('#mt'))prev();ptot('p');ptot('x');document.querySelectorAll('[id^="ta_"]').forEach(el=>atot(el.id.slice(3)))}
+
+document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&A[a.dataset.a]){msg('');A[a.dataset.a](a.dataset)}});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='cd')A.login()});
+document.addEventListener('input',e=>{if(e.target.id=='mt')prev();if(/^[px]_/.test(e.target.id||''))ptot(e.target.id[0]);if(/^(a|tt)_/.test(e.target.id||''))atot(e.target.id.split('_')[1])});
+document.addEventListener('change',e=>{const i=e.target.id;if(i=='ty')prev();if(i&&i.startsWith('g_')){const[,k,w]=i.split('_');F[k][w]=e.target.value;if(w=='reg')F[k].dis='';render()}if(W&&i&&i.startsWith('f_')&&i!='f_nom'){const d=W.d;d.nom=$('#f_nom').value;d[i.slice(2)]=e.target.value;
+if(i=='f_reg'){d.dis='';d.eg=''}if(i=='f_dis')d.eg='';render()}});
+$('#net').onchange=()=>{$('#hd').classList.toggle('off',!online());$('#nl').textContent=online()?'En ligne':'Hors ligne';
+if(online()){db.rec.concat(db.eff).forEach(x=>{if(x.st=='p')x.st='s'});save()}render()};
+render();
+</script></body></html>
